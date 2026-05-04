@@ -1,17 +1,19 @@
-# SkillSwap – Peer Skill Exchange Platform
+# Skill Bridge – Intelligent Peer to Peer Learning Platform
 
-SkillSwap is a full-stack web application where users can share and exchange skills with each other. Users add the skills they can teach and the skills they want to learn. The system automatically finds and connects users with matching skills — and now includes real-time messaging, editable user profiles, skill deletion, search, and a polished UI with toast notifications.
+Skill Bridge is a full-stack web application where users can share and exchange skills with each other. Users add the skills they can teach and the skills they want to learn. The system automatically finds and connects users with matching skills — and now includes real-time messaging, editable user profiles, skill deletion, search, and a polished UI with toast notifications.
 
 ---
 
 ## Features
 
+### User Features
 - User Registration (with email format and password strength validation)
 - User Login with session stored in localStorage
 - Add Skills (what you teach + what you want to learn)
 - Skills Marketplace — browse all skills with search and tab filtering
 - Bidirectional Skill Matching (both users must complement each other)
 - User Profile Page (view, edit bio, phone, and avatar)
+- Profile Completeness Tracker (calculates based on Basic Info, Email, Bio, Avatar, Skills)
 - View Other Users' Profiles
 - Delete Your Own Skills
 - In-App Messaging (send, receive, conversation history)
@@ -21,6 +23,15 @@ SkillSwap is a full-stack web application where users can share and exchange ski
 - Sidebar Navigation with active state highlighting
 - Toast Notification System (success, error, info)
 - Responsive design for mobile and desktop
+
+### Admin Features
+- Admin Portal with Authentication (separate from user portal)
+- Admin Registration with Secret Key validation
+- Admin Login & Logout
+- Admin Dashboard with Statistics Tab (total users, skills, admins, messages, blocked users)
+- User Management (view all users, search, block/unblock, delete with cascade)
+- Skill Management (view all skills, search, delete)
+- Real-time data updates with refresh button
 
 ---
 
@@ -46,7 +57,7 @@ SkillSwap is a full-stack web application where users can share and exchange ski
 ## Project Structure
 
 ```
-skillswap-project
+Skill-Bridge/
 │
 ├── backend
 │   ├── server.js          # All API routes and business logic
@@ -58,16 +69,19 @@ skillswap-project
     └── src
         ├── App.js                    # Routes and app entry point
         ├── pages
-        │   ├── Login.js              # Login page
-        │   ├── Register.js           # Registration page
-        │   ├── Dashboard.js          # Home dashboard with quick actions
+        │   ├── Login.js              # User login page
+        │   ├── Register.js           # User registration page
+        │   ├── AdminLogin.js         # Admin login page
+        │   ├── AdminRegister.js      # Admin registration page (requires secret key)
+        │   ├── AdminDashboard.js     # Admin control panel
+        │   ├── Dashboard.js          # User home dashboard with quick actions
         │   ├── AddSkill.js           # Add a teach/learn skill
         │   ├── ViewSkills.js         # Browse all skills (with search + tabs)
-        │   ├── SkillMatch.js         # View skill matches
-        │   ├── Profile.js            # View and edit user profile
+        │   ├── SkillMatch.js         # View bidirectional skill matches
+        │   ├── Profile.js            # View and edit user profile with completeness tracker
         │   └── Messages.js           # In-app chat with another user
         └── components
-            ├── Navbar.js             # Sidebar navigation
+            ├── Navbar.js             # Sidebar navigation for users
             ├── Layout.js             # Page wrapper with navbar
             └── Toast.js              # Toast notification system
 ```
@@ -120,11 +134,15 @@ CREATE TABLE users (
   password VARCHAR(100),
   bio      TEXT,
   phone    VARCHAR(20),
-  avatar   LONGTEXT
+  avatar   LONGTEXT,
+  role     VARCHAR(20) DEFAULT 'user',
+  status   VARCHAR(20) DEFAULT 'active'
 );
 ```
 
-> `avatar` stores the profile image as a base64 string uploaded from the browser.
+> `avatar` stores the profile image as a base64 string uploaded from the browser.  
+> `role` can be `'user'` or `'admin'` - used to distinguish between regular users and administrators.  
+> `status` can be `'active'` or `'blocked'` - admins can block users to restrict their access.
 
 #### Create Skills Table
 
@@ -235,6 +253,8 @@ The app will open at: `http://localhost:3000`
 
 ## Pages & Routes
 
+### User Routes
+
 | Route | Page | Description |
 |-------|------|-------------|
 | `/` | Login | Sign in to your account |
@@ -243,17 +263,26 @@ The app will open at: `http://localhost:3000`
 | `/addskill` | Add Skill | Submit a skill to teach and one to learn |
 | `/skills` | View Skills | Browse all skills with search and tab filters |
 | `/match` | Skill Match | See bidirectional skill matches |
-| `/profile` | Profile | View and edit your own profile |
+| `/profile` | Profile | View and edit your own profile with completeness tracker |
 | `/profile/:userId` | Profile | View another user's profile |
 | `/messages/:userId` | Messages | Chat with a specific user |
 
-> All routes except `/` and `/register` are wrapped in the `Layout` component which renders the sidebar Navbar.
+### Admin Routes
+
+| Route | Page | Description |
+|-------|------|-------------|
+| `/adminlogin` | Admin Login | Sign in as an administrator |
+| `/adminregister` | Admin Register | Create a new admin account (requires secret key) |
+| `/admin/dashboard` | Admin Dashboard | Full control panel for user & skill management |
+
+> All user routes except `/` and `/register` are wrapped in the `Layout` component which renders the sidebar Navbar.  
+> All admin routes are separate from the user portal with their own authentication.
 
 ---
 
 ## API Endpoints
 
-### Auth
+### User Authentication
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -266,7 +295,16 @@ The app will open at: `http://localhost:3000`
 
 ---
 
-### Users
+### Admin Authentication
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/adminRegister` | Register a new admin (requires secret key: `skillbridge_admin_2024`) |
+| POST | `/adminLogin` | Log in as an admin, returns admin user object |
+
+---
+
+### User Profile
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -275,7 +313,7 @@ The app will open at: `http://localhost:3000`
 
 ---
 
-### Skills
+### Skills Management
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -290,7 +328,7 @@ The app will open at: `http://localhost:3000`
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/match` | Find bidirectional skill matches using a self-join |
+| GET | `/match` | Find bidirectional skill matches for logged-in user using a self-join |
 
 ---
 
@@ -305,6 +343,19 @@ The app will open at: `http://localhost:3000`
 
 ---
 
+### Admin Management
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/admin/users` | Get all regular users (excludes admins) |
+| GET | `/admin/skills` | Get all skills in the system |
+| GET | `/admin/stats` | Get statistics (total users, skills, admins, messages, blocked users) |
+| DELETE | `/admin/user/:id` | Delete a user and all their skills (cascade delete) |
+| PUT | `/admin/user/:id/block` | Block or unblock a user (requires `shouldBlock` boolean) |
+| DELETE | `/admin/skill/:id` | Delete a specific skill |
+
+---
+
 ### Utility
 
 | Method | Endpoint | Description |
@@ -315,17 +366,63 @@ The app will open at: `http://localhost:3000`
 
 ## Skill Matching Logic
 
-The matching system uses a **bidirectional self-join** on the skills table. Both users must complement each other — what one teaches must be what the other wants to learn, and vice versa.
+The matching system uses a **bidirectional self-join** on the skills table. Both users must complement each other — what one teaches must be what the other wants to learn, and vice versa. Only the logged-in user's matches are returned.
 
 ```
-User A: Can teach Python   |  Wants to learn Music
-User B: Can teach Music    |  Wants to learn Python
+User A (ID=1): Can teach Python   |  Wants to learn Music
+User B (ID=2): Can teach Music    |  Wants to learn Python
 → MATCH FOUND ✅
 ```
 
-From the match page, you can:
-- Click **View Profile** to visit the matched user's profile
-- Click **Message** to open a direct chat with them
+**Matching Rules:**
+- Both users must have complementary skills (bidirectional)
+- A user cannot match with themselves
+- Both users must have active status (blocked users are excluded)
+- Only exact skill name matches are considered
+
+From the **Find Match** page, you can:
+- **View Profile** - Visit the matched user's profile
+- **Message Match** - Open a direct chat with the matched user
+
+---
+
+## Profile Completeness Tracker
+
+The user profile includes a **Completeness Score** that tracks how complete your profile is:
+
+| Item | Weight | Condition |
+|------|--------|-----------|
+| Basic Information | 20% | Name and email provided |
+| Email Verified | 20% | Email field filled |
+| Bio | 20% | Bio text added |
+| Avatar | 20% | Profile picture uploaded |
+| Skills | 20% | At least one skill added |
+
+The score calculates dynamically based on your profile data (max 100%).
+
+---
+
+## Admin Dashboard Features
+
+The admin portal provides comprehensive platform management:
+
+### Statistics Tab
+- **Total Users** - Count of all regular users (excludes admins)
+- **Total Skills** - Count of all skills in the system
+- **Total Admins** - Count of admin accounts
+- **Total Messages** - Count of all messages exchanged
+- **Blocked Users** - Count of users with 'blocked' status
+
+### Users Tab
+- **View All Users** - Searchable table of all regular users
+- **Block/Unblock** - Restrict or restore user access
+- **Delete User** - Remove user and cascade delete all their skills
+- **Search** - Filter users by name or email
+
+### Skills Tab
+- **View All Skills** - Searchable table of all skills in the system
+- **Delete Skill** - Remove a skill from the marketplace
+- **Search** - Filter skills by name or user
 
 ---
 
@@ -342,14 +439,45 @@ showToast("Something went wrong", "error")
 
 Supported types: `success`, `error`, `info`
 
-### Navbar (Sidebar)
+### Navbar (Sidebar) - User Portal
 - Highlights the currently active route
 - Shows logged-in user's name and avatar
 - Listens for `userDataUpdated` event to refresh avatar live after profile edits
 - Logout clears localStorage and redirects to login
+- Link to admin portal available on login page
 
 ### Layout
-Wraps all protected pages with the Navbar sidebar. Auth pages (Login, Register) do not use the Layout.
+Wraps all protected user pages with the Navbar sidebar. Auth pages (Login, Register, AdminLogin, AdminRegister) do not use the Layout.
+
+### Admin Pages
+- **AdminLogin.js** - Separate login page for administrators with link to user login
+- **AdminRegister.js** - Admin account creation with secret key validation and link to user registration
+- **AdminDashboard.js** - Full admin control panel with tabbed interface (Statistics, Users, Skills)
+
+---
+
+## Key Implementation Details
+
+### User Role System
+- Users are assigned `role='user'` on registration
+- Admins are assigned `role='admin'` on registration
+- The role field enables separation between user and admin accounts in queries
+
+### User Status System
+- New users have `status='active'` by default
+- Admins can set `status='blocked'` to prevent a user from accessing the platform
+- Blocked users are filtered out from match results
+
+### Admin Secret Key
+- Admin registration requires the secret key: `skillbridge_admin_2024`
+- This is stored as a constant in `server.js` and validated on registration
+- Only users with the correct key can create admin accounts
+
+### Cascade Delete
+- When an admin deletes a user, all their skills are automatically deleted
+- This ensures data integrity and prevents orphaned skill records
+
+---
 
 ---
 
@@ -359,7 +487,14 @@ Wraps all protected pages with the Navbar sidebar. Auth pages (Login, Register) 
 - Unread message badge in the navbar
 - Skill rating and review system
 - Notifications for new matches
-- Password hashing with bcrypt
+- Password hashing with bcrypt instead of plaintext storage
 - JWT-based authentication and protected routes
-- Environment variable support with `.env`
+- Environment variable support with `.env` for sensitive credentials
 - Pagination for skills and messages
+- Cascade delete messages when a user is deleted
+- Email verification for new accounts
+- Two-factor authentication for admin accounts
+- Activity logs for admin actions
+- User profile visibility settings
+- Skill categories and tags
+- Admin export functionality (CSV/Excel for users and skills)

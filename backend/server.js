@@ -357,6 +357,158 @@ app.put("/message/:messageId/read", (req, res) => {
   )
 })
 
+// ================= ADMIN ENDPOINTS =================
+
+// Admin secret key for registration (change this to something secure)
+const ADMIN_SECRET_KEY = "skillbridge_admin_2024"
+
+// ================= ADMIN REGISTER =================
+
+app.post("/adminRegister", (req, res) => {
+  const { name, email, password, secretKey } = req.body
+
+  // Validate secret key
+  if (secretKey !== ADMIN_SECRET_KEY) {
+    return res.status(403).json({ success: false, message: "Invalid admin secret key" })
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  const passwordRegex = /^(?=.*[!@#$%^&*]).{8,}$/
+
+  if (!emailRegex.test(email)) {
+    return res.status(400).json({ success: false, message: "Invalid email format" })
+  }
+
+  if (!passwordRegex.test(password)) {
+    return res.status(400).json({ success: false, message: "Password must be 8+ chars with one special character" })
+  }
+
+  db.query("SELECT * FROM users WHERE email=?", [email], (err, result) => {
+    if (result.length > 0) {
+      return res.status(400).json({ success: false, message: "Admin already registered" })
+    }
+
+    db.query(
+      "INSERT INTO users(name, email, password, role, status) VALUES(?, ?, ?, ?, ?)",
+      [name, email, password, "admin", "active"],
+      (err, data) => {
+        if (err) return res.status(500).json({ success: false, message: err.message })
+        res.json({ success: true, message: "Admin registration successful" })
+      }
+    )
+  })
+})
+
+// ================= ADMIN LOGIN =================
+
+app.post("/adminLogin", (req, res) => {
+  const { email, password } = req.body
+
+  db.query("SELECT * FROM users WHERE email=? AND role=?", [email, "admin"], (err, result) => {
+    if (result.length === 0) {
+      return res.status(401).json({ success: false, message: "Admin not found" })
+    }
+
+    if (result[0].password !== password) {
+      return res.status(401).json({ success: false, message: "Incorrect password" })
+    }
+
+    res.json({ success: true, admin: result[0] })
+  })
+})
+
+// ================= GET ALL USERS (Admin) =================
+
+app.get("/admin/users", (req, res) => {
+  db.query("SELECT id, name, email, phone, bio, avatar, role, status FROM users WHERE role='user'", (err, result) => {
+    if (err) return res.status(500).json({ success: false, message: err.message })
+    res.json(result || [])
+  })
+})
+
+// ================= GET ALL SKILLS (Admin) =================
+
+app.get("/admin/skills", (req, res) => {
+  const query = `
+    SELECT s.id, s.skill_name, s.skill_type, s.learn_skill, u.id as user_id, u.name as user_name, u.email as user_email
+    FROM skills s 
+    JOIN users u ON s.user_id = u.id
+    ORDER BY s.id DESC
+  `
+  db.query(query, (err, result) => {
+    if (err) return res.status(500).json({ success: false, message: err.message })
+    res.json(result || [])
+  })
+})
+
+// ================= GET ADMIN STATS =================
+
+app.get("/admin/stats", (req, res) => {
+  const statsQuery = `
+    SELECT 
+      (SELECT COUNT(*) FROM users WHERE role='user') as total_users,
+      (SELECT COUNT(*) FROM users WHERE role='admin') as total_admins,
+      (SELECT COUNT(*) FROM skills) as total_skills,
+      (SELECT COUNT(*) FROM messages) as total_messages,
+      (SELECT COUNT(*) FROM users WHERE status='blocked') as blocked_users
+  `
+  
+  db.query(statsQuery, (err, result) => {
+    if (err) return res.status(500).json({ success: false, message: err.message })
+    res.json(result[0] || {})
+  })
+})
+
+// ================= DELETE USER (Admin) =================
+
+app.delete("/admin/user/:id", (req, res) => {
+  const { id } = req.params
+
+  // First delete user's skills
+  db.query("DELETE FROM skills WHERE user_id = ?", [id], (err) => {
+    if (err) return res.status(500).json({ success: false, message: err.message })
+
+    // Then delete the user
+    db.query("DELETE FROM users WHERE id = ?", [id], (err, result) => {
+      if (err) return res.status(500).json({ success: false, message: err.message })
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ success: false, message: "User not found" })
+      }
+      res.json({ success: true, message: "User deleted successfully" })
+    })
+  })
+})
+
+// ================= BLOCK/SUSPEND USER (Admin) =================
+
+app.put("/admin/user/:id/block", (req, res) => {
+  const { id } = req.params
+  const { shouldBlock } = req.body
+  const newStatus = shouldBlock ? "blocked" : "active"
+
+  db.query("UPDATE users SET status = ? WHERE id = ?", [newStatus, id], (err, result) => {
+    if (err) return res.status(500).json({ success: false, message: err.message })
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ success: false, message: "User not found" })
+    }
+    res.json({ success: true, message: `User ${newStatus} successfully` })
+  })
+})
+
+// ================= DELETE SKILL (Admin) =================
+
+app.delete("/admin/skill/:id", (req, res) => {
+  const { id } = req.params
+
+  db.query("DELETE FROM skills WHERE id = ?", [id], (err, result) => {
+    if (err) return res.status(500).json({ success: false, message: err.message })
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ success: false, message: "Skill not found" })
+    }
+    res.json({ success: true, message: "Skill deleted successfully" })
+  })
+})
+
 app.listen(5000,()=>{
 console.log("Server running on port 5000")
 })

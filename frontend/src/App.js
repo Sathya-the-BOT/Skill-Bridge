@@ -11,6 +11,10 @@ import Profile from "./pages/Profile"
 import SkillMatch from "./pages/SkillMatch"
 import Messages from "./pages/Messages"
 
+import AdminRegister from "./pages/AdminRegister"
+import AdminLogin from "./pages/AdminLogin"
+import AdminDashboard from "./pages/AdminDashboard"
+
 function App() {
   return (
     <ToastProvider>
@@ -77,6 +81,11 @@ function App() {
               </Layout>
             }
           />
+
+          {/* Admin Routes */}
+          <Route path="/adminregister" element={<AdminRegister />} />
+          <Route path="/adminlogin" element={<AdminLogin />} />
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
         </Routes>
       </BrowserRouter>
     </ToastProvider>

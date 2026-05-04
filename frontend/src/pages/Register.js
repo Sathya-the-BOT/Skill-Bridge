@@ -61,7 +61,7 @@ function Register() {
     <div className="auth-container">
       <div className="auth-sidebar">
         <div className="auth-sidebar-content">
-          <h1 className="auth-sidebar-title">Join SkillSwap</h1>
+          <h1 className="auth-sidebar-title">Join Skill Bridge</h1>
           <p className="auth-sidebar-text">
             Start learning and sharing skills with our global community of learners and teachers.
           </p>

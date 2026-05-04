@@ -75,7 +75,7 @@ function Login() {
         <div className="auth-card">
           <div className="auth-header">
             <h2>Sign In</h2>
-            <p>Access your SkillSwap account</p>
+            <p>Access your Skill Bridge account</p>
           </div>
 
           <div className="form-group">
@@ -138,7 +138,7 @@ function Login() {
           </button>
 
           <div className="auth-divider">
-            <span>New to SkillSwap?</span>
+            <span>New to Skill Bridge?</span>
           </div>
 
           <Link to="/register" style={{ textDecoration: "none" }}>
@@ -146,6 +146,12 @@ function Login() {
               Create an account
             </button>
           </Link>
+
+          <div style={{ marginTop: "16px", textAlign: "center", fontSize: "12px", color: "#9ca3af" }}>
+            <Link to="/adminlogin" style={{ color: "#667eea", textDecoration: "none", fontWeight: "600" }}>
+              Admin Portal
+            </Link>
+          </div>
         </div>
       </div>
     </div>

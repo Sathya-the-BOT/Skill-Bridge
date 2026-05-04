@@ -34,7 +34,7 @@ function Navbar() {
       {/* Header */}
       <div className="navbar-header">
         <span className="navbar-logo">✨</span>
-        <p className="navbar-title">SkillSwap</p>
+        <p className="navbar-title">Skill Bridge</p>
       </div>
 
       {/* Navigation Items */}

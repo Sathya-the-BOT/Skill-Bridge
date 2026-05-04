@@ -112,7 +112,21 @@ function Profile() {
     return <div className="profile-container"><p>User not found</p></div>
   }
 
-  const profileCompleteness = 70
+  // Calculate profile completeness dynamically
+  let completenessScore = 0
+  const completenessItems = [
+    { label: "Basic Information", completed: !!(userData.name && userData.email), weight: 20 },
+    { label: "Email Verified", completed: !!userData.email, weight: 20 },
+    { label: "Add Bio", completed: !!bio, weight: 20 },
+    { label: "Upload Avatar", completed: !!avatar, weight: 20 },
+    { label: "Add Skills", completed: userSkills.length > 0, weight: 20 },
+  ]
+
+  completenessScore = completenessItems.reduce((total, item) => {
+    return total + (item.completed ? item.weight : 0)
+  }, 0)
+
+  const profileCompleteness = Math.min(completenessScore, 100)
 
   return (
     <div className="profile-container">
@@ -375,22 +389,14 @@ function Profile() {
             </div>
 
             <div className="completeness-items">
-              <div className="completeness-item completed">
-                <span className="checkmark">✓</span>
-                <span>Basic Information</span>
-              </div>
-              <div className="completeness-item completed">
-                <span className="checkmark">✓</span>
-                <span>Email Verified</span>
-              </div>
-              <div className="completeness-item pending">
-                <span className="dot">●</span>
-                <span>Add Bio</span>
-              </div>
-              <div className="completeness-item pending">
-                <span className="dot">●</span>
-                <span>Upload Avatar</span>
-              </div>
+              {completenessItems.map((item, index) => (
+                <div key={index} className={`completeness-item ${item.completed ? "completed" : "pending"}`}>
+                  <span className={item.completed ? "checkmark" : "dot"}>
+                    {item.completed ? "✓" : "●"}
+                  </span>
+                  <span>{item.label}</span>
+                </div>
+              ))}
             </div>
           </div>
 

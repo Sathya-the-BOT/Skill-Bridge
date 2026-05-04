@@ -83,6 +83,7 @@ function SkillMatch() {
                   <div className="learner-avatar">👤</div>
                   <div className="learner-info">
                     <p className="section-label">You Want to Learn</p>
+                    <h3 className="learner-name">{match.learner || "You"}</h3>
                     <p className="highlight learn">
                       {match.skill_you_want}
                     </p>
